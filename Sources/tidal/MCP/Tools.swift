@@ -427,7 +427,7 @@ func callTool(_ name: String, arguments: ToolArguments, session: Session, progre
 		} ?? .max
 		let options = DownloadOptions(audioQuality: quality.audioQuality, preferDolbyAtmos: try arguments.bool("atmos"), destination: destination)
 		var summary = try await download(session: session, link: link, options: options, progress: progress)
-		summary.warnings = downloadWarnings(session: session, options: options)
+		summary.warnings = downloadWarnings(session: session, options: options) + summary.warnings
 		return try jsonString(summary)
 	default:
 		throw MCPError.invalidParams("Unknown tool \(name)")

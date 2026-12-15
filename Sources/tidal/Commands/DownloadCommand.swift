@@ -55,7 +55,10 @@ struct DownloadCommand: AsyncParsableCommand {
 		var summary = try await download(session: session, link: link, options: options) { step in
 			printToStderr(step)
 		}
-		summary.warnings = warnings
+		for warning in summary.warnings {
+			printToStderr("Warning: \(warning)")
+		}
+		summary.warnings = warnings + summary.warnings
 		
 		if output.json {
 			try printJSON(summary)

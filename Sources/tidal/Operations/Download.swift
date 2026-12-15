@@ -103,8 +103,13 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 			throw CLIError("Couldn't load video \(id)")
 		}
 		do {
-			try await download.download(video: video, options: options)
-			return DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.path(percentEncoded: false))
+			let file = try await download.download(video: video, options: options)
+			var summary = DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.path(percentEncoded: false))
+			// Where there's neither AVFoundation nor ffmpeg
+			if file.pathExtension == "ts" {
+				summary.warnings.append("Kept \(file.lastPathComponent) as the MPEG transport stream Tidal sends, without tags. With ffmpeg installed, videos become tagged MP4 files.")
+			}
+			return summary
 		} catch {
 			throw CLIError("Couldn't download \(video.title): \(error.localizedDescription)")
 		}
