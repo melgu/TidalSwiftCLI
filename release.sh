@@ -1,12 +1,15 @@
 #!/bin/zsh
-# Releases a new version: sets the version in the code, builds a universal binary and checks it,
-# commits and tags, pushes, creates the GitHub release with the binary, and updates the Homebrew formula.
+# Releases a new version: sets the version in the code, builds a universal binary for macOS and
+# static binaries for Linux and checks them, commits and tags, pushes, creates the GitHub release
+# with the binaries, and updates the Homebrew formula.
 #
 # Usage: ./release.sh <version> [--notes <file>], e.g. ./release.sh 1.1.0
 #   --notes  Release notes in Markdown. Without it, the notes are written in the editor ($VISUAL,
 #            $EDITOR or TextEdit), from a template listing the commits since the last release.
-# Run it on main with a clean working copy. It needs gh, logged in, and a clone of melgu/homebrew-tap
-# at ../homebrew-tap (or TIDAL_TAP_DIR), also on main and clean.
+# Run it on main with a clean working copy. It needs gh, logged in, a clone of melgu/homebrew-tap
+# at ../homebrew-tap (or TIDAL_TAP_DIR), also on main and clean, and Apple's container tool, running,
+# for the Linux build (or Docker with TIDAL_CONTAINER=docker). With TIDAL_LINUX_CONFIG, the Linux
+# test also searches and downloads, see test-linux.sh.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -50,6 +53,8 @@ gh auth status >/dev/null 2>&1 || fail "Log in with gh auth login first."
 [[ -f $formula ]] || fail "No formula at $formula. Clone melgu/homebrew-tap there or set TIDAL_TAP_DIR."
 [[ $(git -C "$tap" branch --show-current) == main && -z $(git -C "$tap" status --porcelain) ]] || fail "The tap at $tap has to be on main and clean."
 git -C "$tap" pull -q --ff-only
+runtime=${TIDAL_CONTAINER:-container}
+"$runtime" image ls >/dev/null 2>&1 || fail "$runtime isn't running. Start it with container system start (or Docker), as the Linux build needs it."
 
 # Asked first, so leaving the editor without notes doesn't leave a half-made release behind
 previous=$(git describe --tags --abbrev=0 2>/dev/null || true)
@@ -102,16 +107,26 @@ binary=$(./build.sh universal | tee /dev/stderr | tail -n 1)
 built=$("$binary" --version)
 [[ $built == $version ]] || fail "The build reports version $built instead of $version."
 [[ $(lipo -archs "$binary") == *arm64* && $(lipo -archs "$binary") == *x86_64* ]] || fail "The build isn't universal."
+
+# Both architectures, in the order build-linux.sh prints them
+linux_binaries=(${(f)"$(./build-linux.sh x86_64 aarch64)"})
+(( ${#linux_binaries} == 2 )) || fail "The Linux build didn't make two binaries."
+# Checks the version, and with TIDAL_LINUX_CONFIG also searches and downloads
+./test-linux.sh || fail "The Linux binaries failed their test."
 trap - EXIT
 
-# The archive Homebrew downloads, with the license the GPL asks to ship alongside
+# The archives Homebrew downloads, with the license the GPL asks to ship alongside
 dist=.build/dist
-archive=$dist/tidal-$version-macos.tar.gz
 [[ ! -e $dist ]] || trash "$dist"
-mkdir -p "$dist/tidal-$version"
-cp "$binary" LICENSE README.md "$dist/tidal-$version/"
-COPYFILE_DISABLE=1 tar -czf "$archive" -C "$dist" "tidal-$version"
-checksum=$(shasum -a 256 "$archive" | cut -d ' ' -f 1)
+typeset -A archives checksums
+for platform built_binary in macos "$binary" linux-x86_64 "${linux_binaries[1]}" linux-aarch64 "${linux_binaries[2]}"; do
+	folder=$dist/$platform/tidal-$version
+	mkdir -p "$folder"
+	cp "$built_binary" LICENSE README.md "$folder/"
+	archives[$platform]=$dist/tidal-$version-$platform.tar.gz
+	COPYFILE_DISABLE=1 tar -czf "${archives[$platform]}" -C "$dist/$platform" "tidal-$version"
+	checksums[$platform]=$(shasum -a 256 "${archives[$platform]}" | cut -d ' ' -f 1)
+done
 
 if ! git diff --quiet; then
 	git commit -q -m "Bump version to $version" -- "$version_file"
@@ -119,14 +134,44 @@ fi
 git tag -a "$version" -m "$version"
 git push -q origin main "$version"
 
-gh release create "$version" "$archive" --title "$version" --notes "$body" --verify-tag
+gh release create "$version" "${archives[macos]}" "${archives[linux-x86_64]}" "${archives[linux-aarch64]}" --title "$version" --notes "$body" --verify-tag
 trash "$notes"
 
-sed -i '' -E \
-	-e "s|download/[^/]+/tidal-[^/]+-macos\.tar\.gz|download/$version/tidal-$version-macos.tar.gz|" \
-	-e "s|sha256 \"[0-9a-f]*\"|sha256 \"$checksum\"|" \
-	"$formula"
-grep -q "download/$version/tidal-$version-macos.tar.gz" "$formula" && grep -q "sha256 \"$checksum\"" "$formula" || fail "Couldn't update $formula."
+# Written whole, as it has an archive and checksum per platform
+downloads=https://github.com/melgu/TidalSwiftCLI/releases/download/$version
+cat >|"$formula" <<EOF
+class TidalswiftCli < Formula
+  desc "Command-line tool and MCP server for Tidal"
+  homepage "https://github.com/melgu/TidalSwiftCLI"
+  license "GPL-3.0-only"
+
+  # brew style allows url and sha256 in conditionals, but not in on_macos and on_linux
+  if OS.mac?
+    url "$downloads/tidal-$version-macos.tar.gz"
+    sha256 "${checksums[macos]}"
+  elsif Hardware::CPU.intel?
+    url "$downloads/tidal-$version-linux-x86_64.tar.gz"
+    sha256 "${checksums[linux-x86_64]}"
+  else
+    url "$downloads/tidal-$version-linux-aarch64.tar.gz"
+    sha256 "${checksums[linux-aarch64]}"
+  end
+
+  on_macos do
+    depends_on macos: :sonoma
+  end
+
+  def install
+    bin.install "tidal"
+    generate_completions_from_executable(bin/"tidal", "--generate-completion-script")
+  end
+
+  test do
+    assert_equal version.to_s, shell_output("#{bin}/tidal --version").strip
+  end
+end
+EOF
+brew style "$formula" || fail "brew style found problems in $formula. Fix and push it by hand, the release itself is made."
 git -C "$tap" commit -q -m "tidalswift-cli $version" -- Formula/tidalswift-cli.rb
 git -C "$tap" push -q
 

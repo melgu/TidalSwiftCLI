@@ -2,7 +2,7 @@
 
 `tidal`, a command line tool for Tidal: search, artist releases, new releases of your favorite artists, playlists and their folders, favorites, backup and restore of your account, and downloads. It also runs as an MCP server, so AI assistants can use your Tidal account. Built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), the library behind the [TidalSwift](https://github.com/melgu/TidalSwift) app.
 
-Requires macOS 14.
+Requires macOS 14, or Linux on x86_64 or ARM, any distribution. See [Linux](#linux) for what differs there.
 
 
 
@@ -14,9 +14,18 @@ With [Homebrew](https://brew.sh):
 brew install melgu/tap/tidalswift-cli
 ```
 
-This installs `tidal` with completion for zsh, bash and fish, for Apple silicon and Intel Macs.
+This installs `tidal` with completion for zsh, bash and fish, for Apple silicon and Intel Macs, and on Linux for x86_64 and ARM, as [Homebrew runs on Linux](https://docs.brew.sh/Homebrew-on-Linux) too.
 
-Or build it from source with Swift 6.2:
+On Linux without Homebrew, download `tidal-<version>-linux-x86_64.tar.gz` or `tidal-<version>-linux-aarch64.tar.gz` from the [latest release](https://github.com/melgu/TidalSwiftCLI/releases/latest) and put `tidal` somewhere in your `PATH`:
+
+```sh
+tar -xzf tidal-*-linux-x86_64.tar.gz
+install -m 755 tidal-*/tidal ~/.local/bin/
+```
+
+`tidal --generate-completion-script bash` (or `zsh`, `fish`) prints the completion script for your shell.
+
+Or build it from source on a Mac with Swift 6.2:
 
 ```sh
 git clone https://github.com/melgu/TidalSwiftCLI
@@ -24,7 +33,7 @@ cd TidalSwiftCLI
 ./build.sh install
 ```
 
-This installs `tidal` to `/usr/local/bin` and its zsh completion to `/usr/local/share/zsh/site-functions`. `build.sh` signs the binary with an "Apple Development" certificate, so the Keychain remembers its access to the login.
+This installs `tidal` to `/usr/local/bin` and its zsh completion to `/usr/local/share/zsh/site-functions`. `build.sh` signs the binary with an "Apple Development" certificate, so the Keychain remembers its access to the login. `./build-linux.sh` builds the Linux binaries on a Mac, in a container with Apple's `container` tool or Docker.
 
 
 
@@ -86,6 +95,20 @@ claude mcp add -s user tidal -- tidal mcp
 ```
 
 Other clients take the command `tidal` with the argument `mcp`.
+
+
+
+## Linux
+
+The Linux binaries are linked statically, so they need nothing from the distribution. A few things differ from macOS:
+
+- **Login:** Without a keychain, the login is saved in `~/.config/de.melgu.TidalSwift.cli` (or under `$XDG_CONFIG_HOME`), in files only your user can read. They aren't encrypted, so anyone with access to your user account can use your Tidal login.
+- **Videos:** With [ffmpeg](https://ffmpeg.org) installed, videos become MP4 files with tags and cover, as on macOS. Without it, they're saved as the MPEG transport stream (`.ts`) Tidal sends, without tags, and the download says so. Install it with your package manager, e.g. `sudo apt install ffmpeg`, or `brew install ffmpeg`.
+- **openSUSE:** `tidal` finds the certificates for HTTPS where most distributions keep them, but not where openSUSE does. Link them there once, or every request fails:
+
+  ```sh
+  sudo ln -s /etc/ssl/ca-bundle.pem /etc/ssl/cert.pem
+  ```
 
 
 
