@@ -57,6 +57,15 @@ enum DownloadQuality: String, CaseIterable, Codable {
 		"""
 }
 
+/// The user's Downloads folder, which Foundation knows only on Apple's platforms
+var downloadsFolder: URL {
+#if canImport(Darwin)
+	.downloadsDirectory
+#else
+	FileManager.default.homeDirectoryForCurrentUser.appending(path: "Downloads", directoryHint: .isDirectory)
+#endif
+}
+
 /// The folder at a path, which may start with ~, or the fallback if none is given
 func downloadFolder(path: String?, fallback: URL) throws -> URL {
 	let folder = path.map { URL(filePath: ($0 as NSString).expandingTildeInPath, directoryHint: .isDirectory) } ?? fallback

@@ -418,7 +418,7 @@ func callTool(_ name: String, arguments: ToolArguments, session: Session, progre
 		return try jsonString(await restore(session: session, plan: plan))
 	case "download":
 		let link = try TidalLink(reference: arguments.string("item"), kind: arguments.kind("type"))
-		let destination = try downloadFolder(path: arguments.optionalString("folder"), fallback: .downloadsDirectory)
+		let destination = try downloadFolder(path: arguments.optionalString("folder"), fallback: downloadsFolder)
 		let quality = try arguments.optionalString("quality").map { string in
 			guard let quality = DownloadQuality(rawValue: string) else {
 				throw CLIError("quality must be one of \(DownloadQuality.allCases.map(\.rawValue).joined(separator: ", "))")
