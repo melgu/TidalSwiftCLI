@@ -2,7 +2,7 @@
 
 `tidal`, a command line tool for Tidal: search, artist releases, new releases of your favorite artists, playlists and their folders, favorites, backup and restore of your account, and downloads. It also runs as an MCP server, so AI assistants can use your Tidal account. Built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), the library behind the [TidalSwift](https://github.com/melgu/TidalSwift) app.
 
-Requires macOS 14, or Linux on x86_64 or ARM, any distribution. See [Linux](#linux) for what differs there.
+Requires macOS 14, Linux on x86_64 or ARM, any distribution, or Windows 10 or 11 on x86_64. See [Linux](#linux) and [Windows](#windows) for what differs there.
 
 
 
@@ -25,6 +25,17 @@ install -m 755 tidal-*/tidal ~/.local/bin/
 
 `tidal --generate-completion-script bash` (or `zsh`, `fish`) prints the completion script for your shell.
 
+On Windows, download `tidal-<version>-windows-x86_64.zip` from the [latest release](https://github.com/melgu/TidalSwiftCLI/releases/latest), unpack it and put `tidal.exe` in a folder in your `Path`, e.g. in PowerShell:
+
+```powershell
+Expand-Archive tidal-*-windows-x86_64.zip -DestinationPath $env:TEMP\tidal
+New-Item -ItemType Directory -Force $env:LOCALAPPDATA\Programs\tidal
+Move-Item $env:TEMP\tidal\tidal-*\tidal.exe $env:LOCALAPPDATA\Programs\tidal\
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Programs\tidal", "User")
+```
+
+Open a new terminal afterwards, so it sees the new `Path`.
+
 Or build it from source on a Mac with Swift 6.2:
 
 ```sh
@@ -33,7 +44,7 @@ cd TidalSwiftCLI
 ./build.sh install
 ```
 
-This installs `tidal` to `/usr/local/bin` and its zsh completion to `/usr/local/share/zsh/site-functions`. `build.sh` signs the binary with an "Apple Development" certificate, so the Keychain remembers its access to the login. `./build-linux.sh` builds the Linux binaries on a Mac, in a container with Apple's `container` tool or Docker.
+This installs `tidal` to `/usr/local/bin` and its zsh completion to `/usr/local/share/zsh/site-functions`. `build.sh` signs the binary with an "Apple Development" certificate, so the Keychain remembers its access to the login. `./build-linux.sh` builds the Linux binaries on a Mac, in a container with Apple's `container` tool or Docker. `./build-windows.sh` builds the Windows binary on a Windows PC with Swift over SSH.
 
 
 
@@ -109,6 +120,18 @@ The Linux binaries are linked statically, so they need nothing from the distribu
   ```sh
   sudo ln -s /etc/ssl/ca-bundle.pem /etc/ssl/cert.pem
   ```
+
+
+
+## Windows
+
+`tidal.exe` has the Swift runtime built in. It only needs the Microsoft Visual C++ Redistributable, which nearly every Windows has already; if `tidal` doesn't start for a missing `VCRUNTIME140.dll`, install it with `winget install Microsoft.VCRedist.2015+.x64`. A few things differ from macOS:
+
+- **MCP server:** There's no `tidal mcp` on Windows yet, as the MCP library it uses doesn't support Windows.
+- **Login:** The login is saved in `%LOCALAPPDATA%\de.melgu.TidalSwift.cli`, encrypted for your Windows user, so other users of the PC can't read it, but programs you run can.
+- **Videos:** With [ffmpeg](https://ffmpeg.org) in your `Path`, videos become MP4 files with tags and cover, as on macOS. Without it, they're saved as the MPEG transport stream (`.ts`) Tidal sends, without tags. Install it with `winget install Gyan.FFmpeg`.
+- **File names:** Characters Windows doesn't allow in file names, like `:` or `?`, become `_`.
+- **Completion:** Windows has no shell `tidal` generates completion for.
 
 
 
