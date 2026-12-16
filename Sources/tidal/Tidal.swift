@@ -9,7 +9,7 @@
 import ArgumentParser
 
 /// The tool's version, for `--version` and the MCP server. Matches the release tag.
-let toolVersion = "1.4.0"
+let toolVersion = "1.5.0"
 
 @main
 struct Tidal: AsyncParsableCommand {
