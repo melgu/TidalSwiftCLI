@@ -6,6 +6,7 @@
 //  Copyright © 2026 Melvin Gundlach. All rights reserved.
 //
 
+#if canImport(MCP)
 import Foundation
 import MCP
 import TidalSwiftLib
@@ -226,3 +227,4 @@ final class TidalServer {
 		return continuation
 	}
 }
+#endif

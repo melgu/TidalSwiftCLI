@@ -6,6 +6,7 @@
 //  Copyright © 2026 Melvin Gundlach. All rights reserved.
 //
 
+#if canImport(MCP)
 import ArgumentParser
 
 struct MCPCommand: AsyncParsableCommand {
@@ -25,3 +26,4 @@ struct MCPCommand: AsyncParsableCommand {
 		try await TidalServer().run()
 	}
 }
+#endif

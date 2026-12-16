@@ -6,6 +6,7 @@
 //  Copyright © 2026 Melvin Gundlach. All rights reserved.
 //
 
+#if canImport(MCP)
 import Foundation
 import MCP
 
@@ -108,3 +109,4 @@ struct ToolArguments {
 		return value
 	}
 }
+#endif

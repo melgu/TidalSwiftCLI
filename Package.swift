@@ -21,7 +21,8 @@ let package = Package(
 			dependencies: [
 				.product(name: "TidalSwiftLib", package: "TidalSwiftLib"),
 				.product(name: "ArgumentParser", package: "swift-argument-parser"),
-				.product(name: "MCP", package: "swift-sdk")
+				// It doesn't build on Windows and has no stdio transport there
+				.product(name: "MCP", package: "swift-sdk", condition: .when(platforms: [.macOS, .linux]))
 			],
 			swiftSettings: [
 				.enableUpcomingFeature("InferIsolatedConformances"),

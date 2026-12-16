@@ -28,10 +28,18 @@ struct Tidal: AsyncParsableCommand {
 			Folders.self,
 			Favorites.self,
 			BackupCommand.self,
-			DownloadCommand.self,
-			MCPCommand.self
-		]
+			DownloadCommand.self
+		] + platformSubcommands
 	)
+	
+	/// The MCP SDK has no stdio transport on Windows
+	private static var platformSubcommands: [any ParsableCommand.Type] {
+#if canImport(MCP)
+		[MCPCommand.self]
+#else
+		[]
+#endif
+	}
 }
 
 /// Options every command that prints results takes
