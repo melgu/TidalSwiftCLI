@@ -58,7 +58,7 @@ struct Login: AsyncParsableCommand {
 	/// Asks on the terminal which login to use, marking the ones that exist
 	@MainActor
 	private func ask(existing: Set<LoginKind>) throws -> Choice {
-		guard isatty(STDIN_FILENO) != 0 else {
+		guard isTerminal(STDIN_FILENO) else {
 			throw CLIError("Choose the login with --atmos or --hi-res.")
 		}
 		func mark(_ kind: LoginKind) -> String {

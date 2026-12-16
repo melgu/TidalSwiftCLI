@@ -31,9 +31,9 @@ func writeExport(_ export: PlaylistExport, to path: String) throws -> PlaylistEx
 	do {
 		try export.data().write(to: url, options: .atomic)
 	} catch {
-		throw CLIError("Couldn't write \(url.path(percentEncoded: false)): \(error.localizedDescription)")
+		throw CLIError("Couldn't write \(url.platformPath): \(error.localizedDescription)")
 	}
-	return PlaylistExportFile(playlist: export.title, items: export.items.count, path: url.path(percentEncoded: false))
+	return PlaylistExportFile(playlist: export.title, items: export.items.count, path: url.platformPath)
 }
 
 /// Reads a file written by `export`, or standard input for "-"
@@ -46,7 +46,7 @@ func readExport(from path: String) throws -> PlaylistExport {
 		do {
 			data = try Data(contentsOf: url)
 		} catch {
-			throw CLIError("Couldn't read \(url.path(percentEncoded: false)): \(error.localizedDescription)")
+			throw CLIError("Couldn't read \(url.platformPath): \(error.localizedDescription)")
 		}
 	}
 	do {

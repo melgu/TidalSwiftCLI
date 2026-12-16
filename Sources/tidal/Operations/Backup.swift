@@ -36,10 +36,10 @@ func writeBackup(_ backup: AccountBackup, to path: String) throws -> BackupFile 
 	do {
 		try backup.data().write(to: url, options: .atomic)
 	} catch {
-		throw CLIError("Couldn't write \(url.path(percentEncoded: false)): \(error.localizedDescription)")
+		throw CLIError("Couldn't write \(url.platformPath): \(error.localizedDescription)")
 	}
 	return BackupFile(
-		path: url.path(percentEncoded: false),
+		path: url.platformPath,
 		favorites: backup.favorites.count,
 		playlists: backup.playlists.count,
 		playlistItems: backup.playlists.reduce(0) { $0 + $1.items.count },
@@ -58,7 +58,7 @@ func readBackup(from path: String) throws -> AccountBackup {
 		do {
 			data = try Data(contentsOf: url)
 		} catch {
-			throw CLIError("Couldn't read \(url.path(percentEncoded: false)): \(error.localizedDescription)")
+			throw CLIError("Couldn't read \(url.platformPath): \(error.localizedDescription)")
 		}
 	}
 	do {

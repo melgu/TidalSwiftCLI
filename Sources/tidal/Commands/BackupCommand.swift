@@ -138,7 +138,7 @@ struct BackupCommand: AsyncParsableCommand {
 			guard (summary.removesSomething || summary.otherAccount) && !yes else {
 				return
 			}
-			guard isatty(STDIN_FILENO) != 0, file != "-" else {
+			guard isTerminal(STDIN_FILENO), file != "-" else {
 				throw CLIError(summary.removesSomething
 					? "--override removes or replaces favorites, playlists and folders. Check them with --dry-run, then pass --yes to confirm."
 					: "The backup is of another account. Pass --yes to restore it anyway.")
@@ -171,7 +171,7 @@ struct BackupCommand: AsyncParsableCommand {
 
 /// Progress goes to stderr, but only to a terminal
 private var showsProgress: Bool {
-	isatty(STDERR_FILENO) != 0
+	isTerminal(STDERR_FILENO)
 }
 
 private func count(_ count: Int, _ noun: String) -> String {

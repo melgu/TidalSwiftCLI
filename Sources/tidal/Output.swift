@@ -22,6 +22,26 @@ func printToStderr(_ message: String) {
 	FileHandle.standardError.write(Data((message + "\n").utf8))
 }
 
+extension URL {
+	/// The path as the platform writes it, like `C:\Users` on Windows instead of `/C:/Users`
+	var platformPath: String {
+#if os(Windows)
+		withUnsafeFileSystemRepresentation { $0.map { String(cString: $0) } } ?? path(percentEncoded: false)
+#else
+		path(percentEncoded: false)
+#endif
+	}
+}
+
+/// Whether a person sits at the stream, like `STDIN_FILENO`, rather than a pipe or file
+func isTerminal(_ descriptor: Int32) -> Bool {
+#if os(Windows)
+	_isatty(descriptor) != 0
+#else
+	isatty(descriptor) != 0
+#endif
+}
+
 func printJSON<Value: Encodable>(_ value: Value) throws {
 	print(try jsonString(value))
 }

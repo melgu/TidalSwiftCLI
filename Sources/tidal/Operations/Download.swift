@@ -70,8 +70,8 @@ var downloadsFolder: URL {
 func downloadFolder(path: String?, fallback: URL) throws -> URL {
 	let folder = path.map { URL(filePath: ($0 as NSString).expandingTildeInPath, directoryHint: .isDirectory) } ?? fallback
 	var isDirectory: ObjCBool = false
-	guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false), isDirectory: &isDirectory), isDirectory.boolValue else {
-		throw CLIError("\(folder.path(percentEncoded: false)) isn't a folder")
+	guard FileManager.default.fileExists(atPath: folder.platformPath, isDirectory: &isDirectory), isDirectory.boolValue else {
+		throw CLIError("\(folder.platformPath) isn't a folder")
 	}
 	return folder
 }
@@ -94,7 +94,7 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 		}
 		do {
 			try await download.download(track: track, options: options)
-			return DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.path(percentEncoded: false))
+			return DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.platformPath)
 		} catch {
 			throw CLIError("Couldn't download \(track.title): \(error.localizedDescription)")
 		}
@@ -104,7 +104,7 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 		}
 		do {
 			let file = try await download.download(video: video, options: options)
-			var summary = DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.path(percentEncoded: false))
+			var summary = DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.platformPath)
 			// Where there's neither AVFoundation nor ffmpeg
 			if file.pathExtension == "ts" {
 				summary.warnings.append("Kept \(file.lastPathComponent) as the MPEG transport stream Tidal sends, without tags. With ffmpeg installed, videos become tagged MP4 files.")
@@ -133,7 +133,7 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 	return DownloadSummary(
 		downloadedItems: result.downloadedTracks,
 		failures: result.failures.map(DownloadSummary.Failure.init),
-		destination: options.destination.path(percentEncoded: false)
+		destination: options.destination.platformPath
 	)
 }
 

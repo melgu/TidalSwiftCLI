@@ -358,7 +358,7 @@ struct Playlists: AsyncParsableCommand {
 			guard !yes else {
 				return
 			}
-			guard isatty(STDIN_FILENO) != 0, file != "-" else {
+			guard isTerminal(STDIN_FILENO), file != "-" else {
 				throw CLIError("--override replaces all items of the playlist. Pass --yes to confirm.")
 			}
 			let playlist = try await ownPlaylist(reference: reference, session: session)
