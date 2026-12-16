@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Releases a new version: sets the version in the code, builds a universal binary for macOS and
-# static binaries for Linux and checks them, commits and tags, pushes, creates the GitHub release
-# with the binaries, and updates the Homebrew formula.
+# Releases a new version: sets the version in the code, builds a universal binary for macOS, static
+# binaries for Linux and one for Windows and checks them, commits and tags, pushes, creates the
+# GitHub release with the binaries, and updates the Homebrew formula.
 #
 # Usage: ./release.sh <version> [--notes <file>], e.g. ./release.sh 1.1.0
 #   --notes  Release notes in Markdown. Without it, the notes are written in the editor ($VISUAL,
@@ -9,7 +9,8 @@
 # Run it on main with a clean working copy. It needs gh, logged in, a clone of melgu/homebrew-tap
 # at ../homebrew-tap (or TIDAL_TAP_DIR), also on main and clean, and Apple's container tool, running,
 # for the Linux build (or Docker with TIDAL_CONTAINER=docker). With TIDAL_LINUX_CONFIG, the Linux
-# test also searches and downloads, see test-linux.sh.
+# test also searches and downloads, see test-linux.sh. The Windows build runs on the PC that
+# TIDAL_WINDOWS_HOST names, see build-windows.sh.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -55,6 +56,8 @@ gh auth status >/dev/null 2>&1 || fail "Log in with gh auth login first."
 git -C "$tap" pull -q --ff-only
 runtime=${TIDAL_CONTAINER:-container}
 "$runtime" image ls >/dev/null 2>&1 || fail "$runtime isn't running. Start it with container system start (or Docker), as the Linux build needs it."
+[[ -n ${TIDAL_WINDOWS_HOST:-} ]] || fail "Set TIDAL_WINDOWS_HOST to the Windows PC as user@host, as the Windows build runs there."
+ssh -o BatchMode=yes -o ConnectTimeout=10 "$TIDAL_WINDOWS_HOST" "where swift" >/dev/null 2>&1 || fail "Can't reach Swift on $TIDAL_WINDOWS_HOST over SSH."
 
 # Asked first, so leaving the editor without notes doesn't leave a half-made release behind
 previous=$(git describe --tags --abbrev=0 2>/dev/null || true)
@@ -113,6 +116,9 @@ linux_binaries=(${(f)"$(./build-linux.sh x86_64 aarch64)"})
 (( ${#linux_binaries} == 2 )) || fail "The Linux build didn't make two binaries."
 # Checks the version, and with TIDAL_LINUX_CONFIG also searches and downloads
 ./test-linux.sh || fail "The Linux binaries failed their test."
+windows_binary=$(./build-windows.sh | tail -n 1)
+# Checks the version, and with a login on the PC also searches and downloads
+./test-windows.sh || fail "The Windows binary failed its test."
 trap - EXIT
 
 # The archives Homebrew downloads, with the license the GPL asks to ship alongside
@@ -127,6 +133,12 @@ for platform built_binary in macos "$binary" linux-x86_64 "${linux_binaries[1]}"
 	COPYFILE_DISABLE=1 tar -czf "${archives[$platform]}" -C "$dist/$platform" "tidal-$version"
 	checksums[$platform]=$(shasum -a 256 "${archives[$platform]}" | cut -d ' ' -f 1)
 done
+# A zip file for Windows, which opens it without extra tools
+folder=$dist/windows-x86_64/tidal-$version
+mkdir -p "$folder"
+cp "$windows_binary" LICENSE README.md "$folder/"
+archives[windows-x86_64]=$PWD/$dist/tidal-$version-windows-x86_64.zip
+(cd "${folder:h}" && zip -q -r -X "${archives[windows-x86_64]}" "tidal-$version")
 
 if ! git diff --quiet; then
 	git commit -q -m "Bump version to $version" -- "$version_file"
@@ -134,7 +146,7 @@ fi
 git tag -a "$version" -m "$version"
 git push -q origin main "$version"
 
-gh release create "$version" "${archives[macos]}" "${archives[linux-x86_64]}" "${archives[linux-aarch64]}" --title "$version" --notes "$body" --verify-tag
+gh release create "$version" "${archives[macos]}" "${archives[linux-x86_64]}" "${archives[linux-aarch64]}" "${archives[windows-x86_64]}" --title "$version" --notes "$body" --verify-tag
 trash "$notes"
 
 # Written whole, as it has an archive and checksum per platform
