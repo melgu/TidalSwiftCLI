@@ -1,5 +1,5 @@
 {
-  "originHash" : "918b0bc97ac37109c491690e35a8376b8ec9f0f1b671855736a7be870e6b1cf9",
+  "originHash" : "6eab206847ec6b026dce2ff27d10f8b59751a7960f65ea61425e8ecbcc8d1134",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/melgu/TidalSwiftLib",
       "state" : {
-        "revision" : "f19f096692ace9ebbb7533f9f7ebd12434c80788",
-        "version" : "0.5.3"
+        "revision" : "f7d9820bd28b4c5202a9f1e02ac67b4a5744d8cc",
+        "version" : "0.5.4"
       }
     }
   ],
