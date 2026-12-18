@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
 	name: "TidalSwiftCLI",
 	platforms: [
-		.macOS(.v14)
+		.macOS(.v15)
 	],
 	products: [
 		.executable(name: "tidal", targets: ["tidal"])
@@ -13,7 +13,7 @@ let package = Package(
 	dependencies: [
 		.package(url: "https://github.com/melgu/TidalSwiftLib", .upToNextMinor(from: "0.5.4")),
 		.package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
-		.package(url: "https://github.com/modelcontextprotocol/swift-sdk", from: "0.12.1")
+		.package(url: "https://github.com/modelcontextprotocol/swift-sdk", from: "1.0.0")
 	],
 	targets: [
 		.executableTarget(

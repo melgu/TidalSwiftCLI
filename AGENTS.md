@@ -9,7 +9,7 @@ TidalSwiftCLI is the `tidal` command line tool for Tidal, built on [TidalSwiftLi
 `Sources/tidal` holds the executable target. `Commands` holds the argument parsing and text output, `MCP` the MCP server (`tidal mcp`, on stdio, where stdout carries only protocol messages), and `Operations` the logic both share. Add new features to `Operations` first, then expose them in both the commands and the MCP tools.
 The tool keeps its own login under the Keychain service `de.melgu.TidalSwift.cli`, apart from the app's.
 
-Dependencies: TidalSwiftLib, `swift-argument-parser`, and the MCP `swift-sdk`. The MCP SDK doesn't build on Windows and has no stdio transport there, so `Package.swift` links it only on macOS and Linux, and the MCP sources and `MCPCommand` sit behind `#if canImport(MCP)`.
+Dependencies: TidalSwiftLib, `swift-argument-parser`, and the MCP `swift-sdk`. The MCP SDK doesn't build on Windows and has no stdio transport there, so `Package.swift` links it only on macOS and Linux, and the MCP sources and `MCPCommand` sit behind `#if canImport(MCP)`. The fix for building it on Windows and a Windows stdio transport are proposed upstream in modelcontextprotocol/swift-sdk#496 and #497; once released, MCP can be enabled on Windows too. SDK 1.0 needs macOS 15, which is why the tool does.
 
 Windows: the tool builds there without MCP. There's no cross-compiling from the Mac, so build and test on a Windows machine with Swift installed. Print paths with `URL.platformPath`, which writes `C:\Users` rather than `/C:/Users` there, and check for a terminal with `isTerminal(_:)`, as Windows names `isatty` `_isatty`.
 

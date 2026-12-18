@@ -170,7 +170,7 @@ class TidalswiftCli < Formula
   end
 
   on_macos do
-    depends_on macos: :sonoma
+    depends_on macos: :sequoia
   end
 
   def install

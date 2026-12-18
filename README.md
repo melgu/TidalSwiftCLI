@@ -2,7 +2,7 @@
 
 `tidal`, a command line tool for Tidal: search, artist releases, new releases of your favorite artists, playlists and their folders, favorites, backup and restore of your account, and downloads. It also runs as an MCP server, so AI assistants can use your Tidal account. Built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), the library behind the [TidalSwift](https://github.com/melgu/TidalSwift) app.
 
-Requires macOS 14, Linux on x86_64 or ARM, any distribution, or Windows 10 or 11 on x86_64. See [Linux](#linux) and [Windows](#windows) for what differs there.
+Requires macOS 15, Linux on x86_64 or ARM, any distribution, or Windows 10 or 11 on x86_64. See [Linux](#linux) and [Windows](#windows) for what differs there.
 
 
 
@@ -15,6 +15,8 @@ brew install melgu/tap/tidalswift-cli
 ```
 
 This installs `tidal` with completion for zsh, bash and fish, for Apple silicon and Intel Macs, and on Linux for x86_64 and ARM, as [Homebrew runs on Linux](https://docs.brew.sh/Homebrew-on-Linux) too.
+
+On macOS 14, use tidal 1.5.0, the last version for it: an installation with Homebrew stays on 1.5.0, and without one, download `tidal-1.5.0-macos.tar.gz` from the [1.5.0 release](https://github.com/melgu/TidalSwiftCLI/releases/tag/1.5.0) and put `tidal` somewhere in your `PATH`.
 
 On Linux without Homebrew, download `tidal-<version>-linux-x86_64.tar.gz` or `tidal-<version>-linux-aarch64.tar.gz` from the [latest release](https://github.com/melgu/TidalSwiftCLI/releases/latest) and put `tidal` somewhere in your `PATH`:
 
@@ -36,7 +38,7 @@ Move-Item $env:TEMP\tidal\tidal-*\tidal.exe $env:LOCALAPPDATA\Programs\tidal\
 
 Open a new terminal afterwards, so it sees the new `Path`.
 
-Or build it from source on a Mac with Swift 6.2:
+Or build it from source on a Mac with Swift 6.2.3 or later:
 
 ```sh
 git clone https://github.com/melgu/TidalSwiftCLI

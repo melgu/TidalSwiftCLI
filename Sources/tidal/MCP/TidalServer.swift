@@ -28,9 +28,7 @@ final class TidalServer {
 	}
 	
 	private let server = Server(
-		name: "tidal",
-		version: toolVersion,
-		title: "Tidal",
+		info: Implementation(name: "tidal", version: toolVersion, title: "Tidal"),
 		instructions: instructions,
 		capabilities: .init(tools: .init(listChanged: false))
 	)
@@ -39,31 +37,34 @@ final class TidalServer {
 	private var pendingLogin: PendingLogin?
 	/// Asking the user to log in, which further calls wait for instead of asking again
 	private var loginPrompt: Task<Session, Error>?
-	private var elicitation: Client.Capabilities.Elicitation?
 	
 	func run() async throws {
-		await server.withMethodHandler(ListTools.self) { _ in
+		await server.setHandler(for: ListTools.self) { _, _ in
 			ListTools.Result(tools: tools)
 		}
-		await server.withMethodHandler(CallTool.self) { [self] parameters in
-			try await call(parameters)
+		await server.setHandler(for: CallTool.self) { [self] parameters, context in
+			try await call(parameters, context: context)
 		}
-		try await server.start(transport: StdioTransport()) { [self] _, capabilities in
-			await setElicitation(capabilities.elicitation)
-		}
-		await server.waitUntilCompleted()
+		try await server.start(transport: StdioTransport())
+		try await server.waitUntilFinished()
 	}
 	
 	/// Failures of the tool itself go to the model as results it can act on. Protocol errors, like an unknown tool, are thrown.
-	private func call(_ parameters: CallTool.Parameters) async throws -> CallTool.Result {
+	private func call(_ parameters: CallTool.Parameters, context: Server.HandlerContext) async throws -> CallTool.Result {
 		do {
-			let session = try await loggedInSession()
-			let progress = progressReporter(token: parameters._meta?.progressToken)
-			defer { progress.finish() }
-			let text = try await callTool(parameters.name, arguments: ToolArguments(parameters.arguments), session: session) {
-				progress.yield($0)
+			let session = try await loggedInSession(context: context)
+			let progress = ProgressReporter(context: context)
+			let text: String
+			do {
+				text = try await callTool(parameters.name, arguments: ToolArguments(parameters.arguments), session: session) {
+					progress.report($0)
+				}
+			} catch {
+				await progress.finish()
+				throw error
 			}
-			return CallTool.Result(content: [.text(text: text, annotations: nil, _meta: nil)])
+			await progress.finish()
+			return CallTool.Result(content: [.text(text)])
 		} catch let error as CLIError {
 			return failure(error.description)
 		} catch let error as MCPError {
@@ -74,18 +75,14 @@ final class TidalServer {
 	}
 	
 	private func failure(_ message: String) -> CallTool.Result {
-		CallTool.Result(content: [.text(text: message, annotations: nil, _meta: nil)], isError: true)
+		CallTool.Result(content: [.text(message)], isError: true)
 	}
 	
 	// MARK: - Login
 	
-	private func setElicitation(_ elicitation: Client.Capabilities.Elicitation?) {
-		self.elicitation = elicitation
-	}
-	
 	/// The stored login, or one finished since the last call. Otherwise starts a login and asks the user
 	/// to approve it through the client, or, if the client can't ask, fails with its link.
-	private func loggedInSession() async throws -> Session {
+	private func loggedInSession(context: Server.HandlerContext) async throws -> Session {
 		if let session {
 			return session
 		}
@@ -99,38 +96,40 @@ final class TidalServer {
 			return try await loginPrompt.value
 		}
 		let login = try await startLogin()
-		guard let elicitation else {
+		guard let elicitation = context.clientCapabilities?.elicitation else {
 			throw loginRequired(login)
 		}
 		let prompt = Task {
 			defer { loginPrompt = nil }
-			return try await askToLogIn(login, elicitation: elicitation)
+			return try await askToLogIn(login, elicitation: elicitation, context: context)
 		}
 		loginPrompt = prompt
 		return try await prompt.value
 	}
 	
-	/// Shows the link in the client and waits until the login is approved
-	private func askToLogIn(_ login: PendingLogin, elicitation: Client.Capabilities.Elicitation) async throws -> Session {
+	/// Shows the link in the client and waits until the login is approved. The request belongs to the tool call
+	/// in `context`, which waits for it.
+	private func askToLogIn(_ login: PendingLogin, elicitation: Client.Capabilities.Elicitation, context: Server.HandlerContext) async throws -> Session {
 		let expiration = login.expiration.formatted(date: .omitted, time: .shortened)
-		let elicitationId = UUID().uuidString
+		let elicitationID = UUID().uuidString
 		let result: CreateElicitation.Result
 		do {
 			if elicitation.url != nil {
-				result = try await server.requestElicitation(
+				result = try await context.requestElicitation(
 					message: "Log in to Tidal by approving this device on the page that opens. The link works until \(expiration).",
-					url: login.url.absoluteString,
-					elicitationId: elicitationId
+					url: login.url,
+					elicitationID: elicitationID
 				)
 			} else {
 				// Form mode can only show text, so the link is part of the message
-				result = try await server.requestElicitation(
+				result = try await context.requestElicitation(
 					message: "Open \(login.url.absoluteString) and approve the login to Tidal before \(expiration), then continue here.",
 					requestedSchema: .init()
 				)
 			}
 		} catch {
-			// The client claimed support but couldn't ask, so the model passes the link on instead
+			// The client claimed support but couldn't ask, or speaks a protocol version without requests from
+			// the server, so the model passes the link on instead
 			throw loginRequired(login)
 		}
 		
@@ -139,7 +138,7 @@ final class TidalServer {
 		}
 		let session = try await login.task.value
 		if elicitation.url != nil {
-			try? await server.notify(ElicitationCompleteNotification.message(.init(elicitationId: elicitationId)))
+			try? await context.notify(ElicitationCompleteNotification.message(elicitationID: elicitationID))
 		}
 		return session
 	}
@@ -207,24 +206,34 @@ final class TidalServer {
 		}
 		return login
 	}
+}
+
+/// Sends progress notifications in order, if the client asked for them with a token
+private struct ProgressReporter {
+	private let continuation: AsyncStream<String>.Continuation
+	private let task: Task<Void, Never>
 	
-	// MARK: - Progress
-	
-	/// Sends progress notifications in order, if the client asked for them with a token
-	private func progressReporter(token: ProgressToken?) -> AsyncStream<String>.Continuation {
+	init(context: Server.HandlerContext) {
 		let (stream, continuation) = AsyncStream<String>.makeStream()
-		guard let token else {
-			continuation.finish()
-			return continuation
-		}
-		Task { [server] in
+		self.continuation = continuation
+		task = Task {
+			guard context.meta?.progressToken != nil else { return }
 			var step = 0.0
 			for await message in stream {
 				step += 1
-				try? await server.notify(ProgressNotification.message(.init(progressToken: token, progress: step, message: message)))
+				try? await context.reportProgress(step, message: message)
 			}
 		}
-		return continuation
+	}
+	
+	func report(_ message: String) {
+		continuation.yield(message)
+	}
+	
+	/// Waits until the reports are sent: once the request's result is out, they can't be sent anymore
+	func finish() async {
+		continuation.finish()
+		await task.value
 	}
 }
 #endif

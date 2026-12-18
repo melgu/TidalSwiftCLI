@@ -21,25 +21,24 @@ private let destructive = Tool.Annotations(readOnlyHint: false, destructiveHint:
 let tools: [Tool] = [
 	Tool(
 		name: "account",
-		title: "Account",
 		description: "The logged in Tidal account: user name, country and subscription.",
 		inputSchema: schema([:]),
+		title: "Account",
 		annotations: readOnly
 	),
 	Tool(
 		name: "search",
-		title: "Search",
 		description: "Search Tidal for tracks, albums, artists, playlists and videos.",
 		inputSchema: schema([
 			"query": string("What to search for"),
 			"types": array(kindProperty("Only return these types. Defaults to all.")),
 			"limit": integer("Maximum results per type. Defaults to 10.")
 		], required: ["query"]),
+		title: "Search",
 		annotations: readOnly
 	),
 	Tool(
 		name: "artist_releases",
-		title: "Artist Releases",
 		description: "An artist's releases of one type, newest first. Unlike search, the list is complete, so it answers questions like an artist's latest album.",
 		inputSchema: schema([
 			"artist": string("An artist link or ID"),
@@ -50,69 +49,69 @@ let tools: [Tool] = [
 			]),
 			"limit": integer("Maximum number of releases. Defaults to all.")
 		], required: ["artist"]),
+		title: "Artist Releases",
 		annotations: readOnly
 	),
 	Tool(
 		name: "new_releases",
-		title: "New Releases",
 		description: "The newest releases of the account's favorite artists, newest first, as the app's New Releases shows them.",
 		inputSchema: schema([
 			"include_eps_and_singles": boolean("Include EPs and singles, not only albums"),
 			"limit": integer("Maximum number of releases. Defaults to 40.")
 		]),
+		title: "New Releases",
 		annotations: readOnly
 	),
 	Tool(
 		name: "list_playlists",
-		title: "List Playlists",
 		description: "The account's own playlists and the ones it added to its favorites. Only own playlists (isOwn) can be changed.",
 		inputSchema: schema([
 			"own_only": boolean("Only list the account's own playlists")
 		]),
+		title: "List Playlists",
 		annotations: readOnly
 	),
 	Tool(
 		name: "show_playlist",
-		title: "Show Playlist",
 		description: "A playlist and its tracks and videos, with the positions remove_from_playlist and move_in_playlist take.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription)
 		], required: ["playlist"]),
+		title: "Show Playlist",
 		annotations: readOnly
 	),
 	Tool(
 		name: "create_playlist",
-		title: "Create Playlist",
 		description: "Create an empty playlist.",
 		inputSchema: schema([
 			"title": string("The title"),
 			"description": string("The description")
 		], required: ["title"]),
+		title: "Create Playlist",
 		annotations: additive
 	),
 	Tool(
 		name: "edit_playlist",
-		title: "Edit Playlist",
 		description: "Change the title or description of one of the account's playlists. What isn't given stays as it is.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription),
 			"title": string("The new title"),
 			"description": string("The new description. An empty string removes it.")
 		], required: ["playlist"]),
+		title: "Edit Playlist",
 		annotations: additive
 	),
 	Tool(
 		name: "delete_playlist",
-		title: "Delete Playlist",
 		description: "Delete one of the account's playlists. This can't be undone.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription)
 		], required: ["playlist"]),
+		title: "Delete Playlist",
 		annotations: destructive
 	),
 	Tool(
 		name: "add_to_playlist",
-		title: "Add to Playlist",
 		description: "Add tracks and videos to one of the account's playlists. Albums and playlists add all their items. Items in the playlist already are skipped and listed as such.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription),
@@ -120,43 +119,43 @@ let tools: [Tool] = [
 			"type": kindProperty(typeDescription),
 			"allow_duplicates": boolean("Add items that are in the playlist already")
 		], required: ["playlist", "items"]),
+		title: "Add to Playlist",
 		annotations: additive
 	),
 	Tool(
 		name: "remove_from_playlist",
-		title: "Remove from Playlist",
 		description: "Remove items from one of the account's playlists by their position, as show_playlist lists them.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription),
 			"positions": array(integer("A position, starting at 1"))
 		], required: ["playlist", "positions"]),
+		title: "Remove from Playlist",
 		annotations: destructive
 	),
 	Tool(
 		name: "move_in_playlist",
-		title: "Move in Playlist",
 		description: "Move an item within one of the account's playlists, by positions as show_playlist lists them.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription),
 			"from": integer("Current position, starting at 1"),
 			"to": integer("New position, starting at 1")
 		], required: ["playlist", "from", "to"]),
+		title: "Move in Playlist",
 		annotations: additive
 	),
 	Tool(
 		name: "export_playlist",
-		title: "Export Playlist",
 		description: "Save any playlist to a JSON file, to back it up or import it with import_playlist. The file keeps the IDs of the tracks and videos, and their title, artists, album and ISRC.",
 		inputSchema: schema([
 			"playlist": string(playlistDescription),
 			"path": string("The file to write, replacing it if it exists")
 		], required: ["playlist", "path"]),
 		// Replaces the file
+		title: "Export Playlist",
 		annotations: destructive
 	),
 	Tool(
 		name: "import_playlist",
-		title: "Import Playlist",
 		description: "Create a playlist from a file written by export_playlist, or add the file's items to one of the account's playlists. Tracks whose ID Tidal no longer knows are replaced by another track of the same recording, the rest is listed as missing.",
 		inputSchema: schema([
 			"path": string("The file"),
@@ -164,96 +163,96 @@ let tools: [Tool] = [
 			"override": boolean("Replace the title, description and all items of the playlist given with into with those of the file"),
 			"allow_duplicates": boolean("With into, also add items that are in the playlist already")
 		], required: ["path"]),
+		title: "Import Playlist",
 		annotations: destructive
 	),
 	Tool(
 		name: "list_folders",
-		title: "List Folders",
 		description: "The folders of the account's playlists as a tree, with the playlists in them and at the root, own ones and favorites of others. Each playlist is in one folder at most.",
 		inputSchema: schema([:]),
+		title: "List Folders",
 		annotations: readOnly
 	),
 	Tool(
 		name: "create_folder",
-		title: "Create Folder",
 		description: "Create a folder for playlists.",
 		inputSchema: schema([
 			"name": string("The name"),
 			"in": string("\(folderDescription) to create it in. Defaults to the root.")
 		], required: ["name"]),
+		title: "Create Folder",
 		annotations: additive
 	),
 	Tool(
 		name: "rename_folder",
-		title: "Rename Folder",
 		description: "Rename a folder of playlists.",
 		inputSchema: schema([
 			"folder": string(folderDescription),
 			"name": string("The new name")
 		], required: ["folder", "name"]),
+		title: "Rename Folder",
 		annotations: additive
 	),
 	Tool(
 		name: "move_to_folder",
-		title: "Move to Folder",
 		description: "Move playlists and folders into a folder, or to the root. Moving a playlist takes it out of its current folder, and a folder takes its contents along.",
 		inputSchema: schema([
 			"items": array(string("A playlist link or UUID, or a folder ID or name. Own playlists and favorites of others.")),
 			"into": string("\(folderDescription) to move them into. Leave it out to move them to the root.")
 		], required: ["items"]),
+		title: "Move to Folder",
 		annotations: additive
 	),
 	Tool(
 		name: "delete_folder",
-		title: "Delete Folder",
 		description: "Delete a folder of playlists. The playlists and folders in it are kept and moved to the root.",
 		inputSchema: schema([
 			"folder": string(folderDescription)
 		], required: ["folder"]),
+		title: "Delete Folder",
 		annotations: destructive
 	),
 	Tool(
 		name: "list_favorites",
-		title: "List Favorites",
 		description: "The account's favorite tracks, albums, artists, playlists or videos.",
 		inputSchema: schema([
 			"type": kindProperty("What to list")
 		], required: ["type"]),
+		title: "List Favorites",
 		annotations: readOnly
 	),
 	Tool(
 		name: "add_favorites",
-		title: "Add Favorites",
 		description: "Add items to the favorites.",
 		inputSchema: schema([
 			"items": array(string(itemDescription)),
 			"type": kindProperty(typeDescription)
 		], required: ["items"]),
+		title: "Add Favorites",
 		annotations: Tool.Annotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true)
 	),
 	Tool(
 		name: "remove_favorites",
-		title: "Remove Favorites",
 		description: "Remove items from the favorites.",
 		inputSchema: schema([
 			"items": array(string(itemDescription)),
 			"type": kindProperty(typeDescription)
 		], required: ["items"]),
+		title: "Remove Favorites",
 		annotations: Tool.Annotations(readOnlyHint: false, destructiveHint: true, idempotentHint: true)
 	),
 	Tool(
 		name: "backup_account",
-		title: "Back Up Account",
 		description: "Save the account's favorites, including mixes, its own playlists, the folders of its playlists and its blocked artists, tracks and videos to a JSON file, to restore them with restore_account. Favorite playlists of others are kept as favorites, not with their items.",
 		inputSchema: schema([
 			"path": string("The file to write, replacing it if it exists")
 		], required: ["path"]),
 		// Replaces the file
+		title: "Back Up Account",
 		annotations: destructive
 	),
 	Tool(
 		name: "restore_account",
-		title: "Restore Account",
 		description: """
 			Restore a file written by backup_account. Without override, it only adds: missing favorites and playlists, \
 			the items a playlist is missing at its end, missing folders and missing blocks, and puts playlists and folders at the root into their folder. \
@@ -268,11 +267,11 @@ let tools: [Tool] = [
 			"delete_playlists": boolean("With override, also delete the account's playlists and folders that the backup doesn't have. The contents of a deleted folder are moved to the root."),
 			"dry_run": boolean("Only return what would change")
 		], required: ["path"]),
+		title: "Restore Account",
 		annotations: destructive
 	),
 	Tool(
 		name: "download",
-		title: "Download",
 		description: """
 			Download a track, album, artist, playlist or video to a folder on this Mac. \
 			Tracks come in the best quality the logins get: Max (FLAC up to 24 bit / 192 kHz) with the Hi-Res login, \
@@ -291,6 +290,7 @@ let tools: [Tool] = [
 			"atmos": boolean("Download Dolby Atmos instead of stereo where available"),
 			"folder": string("Folder to download into, may start with ~. Defaults to ~/Downloads.")
 		], required: ["item"]),
+		title: "Download",
 		annotations: additive
 	)
 ]
