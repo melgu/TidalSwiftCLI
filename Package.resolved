@@ -1,5 +1,5 @@
 {
-  "originHash" : "d865e84a836f50035834cc28b726032b7748d2d6f0d928b41aa9370d069e3510",
+  "originHash" : "a296588acdb1b01a4bb609edb91f177df30664d9565e19a5a170326e6859a410",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/melgu/TidalSwiftLib",
       "state" : {
-        "revision" : "f7d9820bd28b4c5202a9f1e02ac67b4a5744d8cc",
-        "version" : "0.5.4"
+        "revision" : "e66717d367f6bfbde363fdb3791a9d0cc422107a",
+        "version" : "0.5.7"
       }
     },
     {
