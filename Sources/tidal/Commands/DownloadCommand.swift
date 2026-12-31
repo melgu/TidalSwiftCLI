@@ -18,7 +18,9 @@ struct DownloadCommand: AsyncParsableCommand {
 		discussion: """
 			Tracks come in the best quality the logins get: Max (FLAC up to 24 bit / 192 kHz) with the Hi-Res login, \
 			High (FLAC 16 bit / 44.1 kHz) otherwise, see `tidal login`. Dolby Atmos needs the Dolby Atmos login. \
-			Albums and playlists get a folder of their own, artists one per album. Existing files are replaced.
+			Albums and playlists get a folder of their own, artists one per album. \
+			Existing files are skipped, so running a download again continues it or adds what's new. \
+			This goes by the file name, so use --overwrite to get the same tracks in another quality.
 			"""
 	)
 	
@@ -34,6 +36,9 @@ struct DownloadCommand: AsyncParsableCommand {
 	@Flag(help: "Download Dolby Atmos instead of stereo where available.")
 	var atmos = false
 	
+	@Flag(help: "Replace existing files instead of skipping them.")
+	var overwrite = false
+	
 	@Option(name: [.customLong("out"), .short], help: "Folder to download into. Defaults to the current folder.", completion: .directory)
 	var out: String?
 	
@@ -45,7 +50,7 @@ struct DownloadCommand: AsyncParsableCommand {
 		let link = try TidalLink(reference: item, kind: type)
 		
 		let destination = try downloadFolder(path: out, fallback: .currentDirectory())
-		let options = DownloadOptions(audioQuality: quality.audioQuality, preferDolbyAtmos: atmos, destination: destination)
+		let options = DownloadOptions(audioQuality: quality.audioQuality, preferDolbyAtmos: atmos, destination: destination, existingFiles: overwrite ? .overwrite : .skip)
 		
 		let warnings = downloadWarnings(session: session, options: options)
 		for warning in warnings {
@@ -63,8 +68,15 @@ struct DownloadCommand: AsyncParsableCommand {
 		if output.json {
 			try printJSON(summary)
 		} else {
-			let items = summary.downloadedItems == 1 ? "1 item" : "\(summary.downloadedItems) items"
-			print("Downloaded \(items) to \(summary.destination)")
+			func items(_ count: Int) -> String {
+				count == 1 ? "1 item" : "\(count) items"
+			}
+			if summary.downloadedItems > 0 || summary.skippedItems == 0 {
+				print("Downloaded \(items(summary.downloadedItems)) to \(summary.destination)")
+			}
+			if summary.skippedItems > 0 {
+				print("Skipped \(items(summary.skippedItems)) already in \(summary.destination), use --overwrite to replace existing files")
+			}
 			for failure in summary.failures {
 				print("Failed: \(failure.kind.rawValue) \(failure.title): \(failure.reason)")
 			}

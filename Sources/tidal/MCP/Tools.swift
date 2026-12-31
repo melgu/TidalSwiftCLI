@@ -277,7 +277,8 @@ let tools: [Tool] = [
 			Tracks come in the best quality the logins get: Max (FLAC up to 24 bit / 192 kHz) with the Hi-Res login, \
 			High (FLAC 16 bit / 44.1 kHz) otherwise. Dolby Atmos needs the Dolby Atmos login. \
 			The user adds a login with `tidal login --atmos` or `tidal login --hi-res` in a terminal. \
-			Albums and playlists get a folder of their own, artists one per album. Existing files are replaced.
+			Albums and playlists get a folder of their own, artists one per album. \
+			Existing files are skipped and counted in `skippedItems`, whatever their quality, unless `overwrite` is set.
 			""",
 		inputSchema: schema([
 			"item": string(itemDescription),
@@ -288,6 +289,7 @@ let tools: [Tool] = [
 				"description": .string("Stereo quality: \(DownloadQuality.summary) Defaults to max.")
 			]),
 			"atmos": boolean("Download Dolby Atmos instead of stereo where available"),
+			"overwrite": boolean("Replace existing files instead of skipping them. Only when the user wants that."),
 			"folder": string("Folder to download into, may start with ~. Defaults to ~/Downloads.")
 		], required: ["item"]),
 		title: "Download",
@@ -426,7 +428,12 @@ func callTool(_ name: String, arguments: ToolArguments, session: Session, progre
 			}
 			return quality
 		} ?? .max
-		let options = DownloadOptions(audioQuality: quality.audioQuality, preferDolbyAtmos: try arguments.bool("atmos"), destination: destination)
+		let options = DownloadOptions(
+			audioQuality: quality.audioQuality,
+			preferDolbyAtmos: try arguments.bool("atmos"),
+			destination: destination,
+			existingFiles: try arguments.bool("overwrite") ? .overwrite : .skip
+		)
 		var summary = try await download(session: session, link: link, options: options, progress: progress)
 		summary.warnings = downloadWarnings(session: session, options: options) + summary.warnings
 		return try jsonString(summary)

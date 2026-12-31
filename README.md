@@ -74,6 +74,8 @@ Items are given as Tidal links or IDs. Most commands take `--json` for output th
 
 The two logins get different qualities. The Dolby Atmos login gets High (FLAC 16 bit / 44.1 kHz) and Dolby Atmos, the Hi-Res login Low, High and Max (FLAC up to 24 bit / 192 kHz), but no Dolby Atmos. Log in with both to get everything: downloads then take each from the login that gets it.
 
+Downloads skip files that already exist, so running one again continues it, or adds what's new in a playlist. This goes by the file name, whatever the quality of the file. `--overwrite` replaces existing files instead.
+
 
 
 ## Backup & Restore

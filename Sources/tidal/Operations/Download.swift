@@ -18,6 +18,8 @@ struct DownloadSummary: Codable {
 	
 	/// Tracks and videos
 	let downloadedItems: Int
+	/// Tracks and videos whose files existed and were kept
+	var skippedItems = 0
 	let failures: [Failure]
 	let destination: String
 	/// Why the download differs from what was asked for
@@ -93,8 +95,7 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 			throw CLIError("Couldn't load track \(id)")
 		}
 		do {
-			try await download.download(track: track, options: options)
-			return DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.platformPath)
+			return DownloadSummary(try await download.download(track: track, options: options), destination: options.destination)
 		} catch {
 			throw CLIError("Couldn't download \(track.title): \(error.localizedDescription)")
 		}
@@ -103,10 +104,10 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 			throw CLIError("Couldn't load video \(id)")
 		}
 		do {
-			let file = try await download.download(video: video, options: options)
-			var summary = DownloadSummary(downloadedItems: 1, failures: [], destination: options.destination.platformPath)
+			let outcome = try await download.download(video: video, options: options)
+			var summary = DownloadSummary(outcome, destination: options.destination)
 			// Where there's neither AVFoundation nor ffmpeg
-			if file.pathExtension == "ts" {
+			if case .downloaded(let file) = outcome, file.pathExtension == "ts" {
 				summary.warnings.append("Kept \(file.lastPathComponent) as the MPEG transport stream Tidal sends, without tags. With ffmpeg installed, videos become tagged MP4 files.")
 			}
 			return summary
@@ -132,9 +133,23 @@ func download(session: Session, link: TidalLink, options: DownloadOptions, progr
 	
 	return DownloadSummary(
 		downloadedItems: result.downloadedTracks,
+		skippedItems: result.skippedTracks.count,
 		failures: result.failures.map(DownloadSummary.Failure.init),
 		destination: options.destination.platformPath
 	)
+}
+
+extension DownloadSummary {
+	/// For a single track or video
+	@MainActor
+	init(_ outcome: DownloadOutcome, destination: URL) {
+		switch outcome {
+		case .downloaded:
+			self.init(downloadedItems: 1, failures: [], destination: destination.platformPath)
+		case .skipped:
+			self.init(downloadedItems: 0, skippedItems: 1, failures: [], destination: destination.platformPath)
+		}
+	}
 }
 
 extension DownloadSummary.Failure {
